@@ -1,7 +1,14 @@
 import allure
 import pytest
 import requests
-from helpers import BASE_URL, generate_user, auth_headers
+from helpers import generate_user, auth_headers
+from data import (
+    REQUIRED_FIELDS_ERROR,
+    WRONG_CREDENTIALS_ERROR,
+    NOT_AUTHORISED_ERROR,
+    USER_ALREADY_EXISTS,
+)
+from urls import REGISTER_URL, LOGIN_URL, USER_URL
 
 @allure.feature("Создание пользователя")
 class TestCreateUser:
@@ -16,11 +23,11 @@ class TestCreateUser:
     def test_create_existing_user_returns_403(self, registered_user):
         user = registered_user["user"]
         with allure.step("Повторно отправить POST /auth/register с теми же данными"):
-            response = requests.post(f"{BASE_URL}/auth/register", json=user)
+            response = requests.post(REGISTER_URL, json=user)
 
         with allure.step("Проверить код ответа 403 и сообщение об ошибке"):
             assert response.status_code == 403
-            assert response.json()["message"] == "User already exists"
+            assert response.json()["message"] == USER_ALREADY_EXISTS
 
     @allure.title("Создание пользователя без обязательного поля: {missing_field}")
     @pytest.mark.parametrize("missing_field", ["email", "password", "name"])
@@ -28,14 +35,12 @@ class TestCreateUser:
         user = generate_user()
         del user[missing_field]
         with allure.step(f"Отправить POST /auth/register без поля '{missing_field}'"):
-            response = requests.post(f"{BASE_URL}/auth/register", json=user)
+            response = requests.post(REGISTER_URL, json=user)
 
         with allure.step("Проверить код ответа 403 и сообщение об ошибке"):
             assert response.status_code == 403
-            assert (
-                response.json()["message"]
-                == "Email, password and name are required fields"
-            )
+            assert response.json()["message"] == REQUIRED_FIELDS_ERROR
+
 
 @allure.feature("Логин пользователя")
 class TestLoginUser:
@@ -45,7 +50,7 @@ class TestLoginUser:
         user = registered_user["user"]
         with allure.step("Отправить POST /auth/login с верными данными"):
             response = requests.post(
-                f"{BASE_URL}/auth/login",
+                LOGIN_URL,
                 json={"email": user["email"], "password": user["password"]},
             )
 
@@ -57,13 +62,13 @@ class TestLoginUser:
     def test_login_with_wrong_credentials_returns_401(self):
         with allure.step("Отправить POST /auth/login с неверными email и паролем"):
             response = requests.post(
-                f"{BASE_URL}/auth/login",
+                LOGIN_URL,
                 json={"email": "wrong@test.com", "password": "wrongpass"},
             )
 
         with allure.step("Проверить код ответа 401 и сообщение об ошибке"):
             assert response.status_code == 401
-            assert response.json()["message"] == "email or password are incorrect"
+            assert response.json()["message"] == WRONG_CREDENTIALS_ERROR
 
 
 @allure.feature("Изменение данных пользователя")
@@ -84,7 +89,7 @@ class TestUpdateUser:
         value = new_value or f"upd_{registered_user['user']['email']}"
         with allure.step(f"Отправить PATCH /auth/user с токеном, поле '{field}'"):
             response = requests.patch(
-                f"{BASE_URL}/auth/user",
+                USER_URL,
                 json={field: value},
                 headers=auth_headers(token),
             )
@@ -103,8 +108,8 @@ class TestUpdateUser:
     )
     def test_update_user_without_auth_returns_401(self, field, new_value):
         with allure.step(f"Отправить PATCH /auth/user без токена, поле '{field}'"):
-            response = requests.patch(f"{BASE_URL}/auth/user", json={field: new_value})
+            response = requests.patch(USER_URL, json={field: new_value})
 
         with allure.step("Проверить код ответа 401 и сообщение об ошибке"):
             assert response.status_code == 401
-            assert response.json()["message"] == "You should be authorised"
+            assert response.json()["message"] == NOT_AUTHORISED_ERROR

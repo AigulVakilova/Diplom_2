@@ -1,15 +1,16 @@
 import pytest
 import requests
-from helpers import BASE_URL, generate_user, get_token, auth_headers, get_valid_ingredient
+from helpers import generate_user, get_token, auth_headers, get_valid_ingredient
+from urls import REGISTER_URL, USER_URL
 
 @pytest.fixture
 def new_registered_user():
     """Регистрирует пользователя, возвращает ответ. После теста удаляет его."""
     user = generate_user()
-    response = requests.post(f"{BASE_URL}/auth/register", json=user)
+    response = requests.post(REGISTER_URL, json=user)
     token = response.json()["accessToken"]
     yield response
-    requests.delete(f"{BASE_URL}/auth/user", headers=auth_headers(token))
+    requests.delete(USER_URL, headers=auth_headers(token))
 
 @pytest.fixture
 def registered_user():
@@ -17,7 +18,7 @@ def registered_user():
     user = generate_user()
     token = get_token(user)
     yield {"user": user, "token": token}
-    requests.delete(f"{BASE_URL}/auth/user", headers=auth_headers(token))
+    requests.delete(USER_URL, headers=auth_headers(token))
 
 @pytest.fixture
 def valid_ingredient():

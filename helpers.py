@@ -1,13 +1,11 @@
 import random
 import string
 import requests
-
-BASE_URL = "https://stellarburgers.education-services.ru/api"
-INVALID_INGREDIENT = "invalidhash000000000000"
+from urls import REGISTER_URL, INGREDIENTS_URL
 
 def get_valid_ingredient():
     """Получает реальный id первого ингредиента из базы сервера."""
-    response = requests.get(f"{BASE_URL}/ingredients")
+    response = requests.get(INGREDIENTS_URL)
     return response.json()["data"][0]["_id"]
 
 def random_string(length=8):
@@ -24,7 +22,7 @@ def generate_user():
 
 def get_token(user):
     """Регистрирует пользователя и возвращает accessToken."""
-    response = requests.post(f"{BASE_URL}/auth/register", json=user)
+    response = requests.post(REGISTER_URL, json=user)
     return response.json()["accessToken"]
 
 def auth_headers(token):
